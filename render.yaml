@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: ems-backend-staging
+    runtime: docker
+    plan: free
+    branch: dev
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: EMS_FRONTEND_ORIGIN
+        sync: false
+  - type: web
+    name: ems-backend-production
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: EMS_FRONTEND_ORIGIN
+        sync: false
