@@ -60,3 +60,19 @@ Run the tests with:
 ```sh
 mvn test
 ```
+
+## CI/CD
+
+GitHub Actions runs `mvn verify` on pull requests and pushes targeting `dev`
+or `main`. Render deploys the `dev` branch to staging and `main` to production
+after the branch's GitHub checks pass.
+
+To set up deployments, create a Render Blueprint from this repository and use
+the root `render.yaml`. For each service, provide `DB_URL`, `DB_USERNAME`,
+`DB_PASSWORD`, and `EMS_FRONTEND_ORIGIN` in Render. Use a separate PostgreSQL
+database for staging and production; `DB_URL` must be a JDBC URL such as
+`jdbc:postgresql://host:5432/ems`. Render supplies the `PORT` environment
+variable, which the application uses automatically.
+
+Both services use Render's free plan and may sleep when idle, so requests can
+have a cold start.
