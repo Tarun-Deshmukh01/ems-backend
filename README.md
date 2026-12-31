@@ -30,9 +30,15 @@ automatically at startup; the API starts at `http://localhost:8080`.
 Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and
 the OpenAPI document is at `http://localhost:8080/v3/api-docs`. For POST
 requests in Swagger UI, first call `GET /api/auth/csrf`, then click **Authorize**
-and enter the returned token. Signup and login rotate the token, so fetch and
-authorize a fresh token after either operation. The browser sends the session
+and enter the `data.token` value from the response. Login rotates the token, so
+fetch and authorize a fresh token after login. The browser sends the session
 cookie automatically for authenticated endpoints.
+
+API responses use a shared envelope containing `success`, `message`, `data`,
+`timestamp`, and `path`. Validation responses also include an `errors` object.
+See [docs/FRONTEND_INTEGRATION.md](docs/FRONTEND_INTEGRATION.md) for
+request/response examples, session and CSRF handling, access rules, and the
+complete frontend endpoint reference.
 
 Migration scripts are in `src/main/resources/db/migration`. Do not edit a
 migration after it has been applied; add a new versioned migration instead.
@@ -40,23 +46,69 @@ migration after it has been applied; add a new versioned migration instead.
 ## Authentication API
 
 - `GET /api/auth/csrf` returns the CSRF token required for state-changing requests.
-- `POST /api/auth/signup` accepts `{ "fullName", "email", "password", "termsAccepted" }`
-  and creates an account and authenticated session.
 - `POST /api/auth/login` accepts `{ "email", "password", "rememberMe" }` and
   creates an authenticated session. When `rememberMe` is true, the session
   inactivity timeout is extended to 14 days.
 - `GET /api/auth/me` returns the current account.
 - `POST /api/auth/logout` ends the current session.
 
+Public signup is disabled. Administrators provision accounts with
+`POST /api/v1/users`, after creating and linking the employee record. Existing
+accounts are migrated as active `EMPLOYEE` users. To bootstrap the first
+administrator, promote an existing account directly in PostgreSQL, then log in
+again:
+
+```sql
+UPDATE ems_users
+SET role = 'ADMIN', updated_at = CURRENT_TIMESTAMP
+WHERE email = 'existing-user@example.com';
+```
+
+## Employee and Profile APIs
+
+All `/api/v1/**` endpoints require an authenticated session. Only `ADMIN`
+users can create or change employees, departments, designations, and user
+accounts. Employees can update their own personal contact details, education,
+and experience; managers can read professional profiles only for their
+assigned direct reports. Directory responses omit personal contact details.
+
+- Departments: `POST/GET /api/v1/departments`, `GET/PUT /api/v1/departments/{id}`,
+  `PATCH /api/v1/departments/{id}/status?status=INACTIVE`
+- Designations: `POST/GET /api/v1/designations`, `GET/PUT /api/v1/designations/{id}`,
+  `PATCH /api/v1/designations/{id}/status?status=INACTIVE`
+- Employees: `POST/GET /api/v1/employees`, `GET /api/v1/employees/directory`,
+  `GET /api/v1/employees/me`, `GET/PUT /api/v1/employees/{id}`,
+  `PATCH /api/v1/employees/{id}/status?status=ON_LEAVE`
+- Accounts: admin-only `POST /api/v1/users`, `GET /api/v1/users/{id}`,
+  `PATCH /api/v1/users/{id}/role`, and `PATCH /api/v1/users/{id}/status`
+- Personal profile: `GET/PUT /api/v1/employees/{id}/profile/personal`
+- Education: `GET/POST /api/v1/employees/{id}/education`,
+  `PUT/DELETE /api/v1/education/{id}`
+- Experience: `GET/POST /api/v1/employees/{id}/experiences`,
+  `PUT/DELETE /api/v1/experiences/{id}`
+- Documents: `POST/GET /api/v1/employees/{id}/documents`,
+  `GET /api/v1/documents/{id}/download`,
+  `PATCH /api/v1/documents/{id}/verification`,
+  `DELETE /api/v1/documents/{id}`
+
+Employee list endpoints support pagination and search/filter parameters. Create
+the department and designation before assigning them to an employee. Employee
+accounts are linked by `employeeId` when an administrator provisions the user.
+Document uploads accept PDF, JPEG, and PNG files up to 10 MB. Files are stored
+in a private local folder, checked against their extension, MIME type, and
+content signature, and are never served from a public static directory.
+Document storage is disabled by default. To enable it for local development,
+set `EMS_DOCUMENTS_ENABLED=true`; optionally set
+`EMS_DOCUMENT_STORAGE_PATH` to an appropriate private directory. Do not enable
+this filesystem backend in production: production document storage remains
+deferred until persistent private storage is configured.
+
 ## Dashboard API
 
 - `GET /api/dashboard` returns dashboard summary cards (`stats`), recent
   activity (`activities`), and the signed-in account (`profile`). Summary and
-  activity values are sample data until employee, attendance, and payroll APIs
-  are implemented.
-
-API errors return a JSON `message`, and validation errors may also include a
-`fieldErrors` object.
+  activity values remain sample data until attendance and payroll APIs are
+  implemented.
 
 Configure a production PostgreSQL database and credentials through environment
 variables before deploying. Existing local H2 accounts are not copied into

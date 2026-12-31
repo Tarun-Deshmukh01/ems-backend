@@ -1,9 +1,12 @@
 package com.ems.backend.dashboard;
 
 import com.ems.backend.auth.AuthenticatedUser;
+import com.ems.backend.common.response.ApiResponse;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,8 +25,13 @@ public class DashboardController {
     }
 
     @GetMapping
-    @Operation(description = "Requires the authenticated session cookie established by signup or login.")
-    public DashboardResponse getDashboard(@AuthenticationPrincipal AuthenticatedUser user) {
-        return dashboardService.getDashboard(user);
+    @Operation(description = "Requires the authenticated session cookie established by login.")
+    public ApiResponse<DashboardResponse> getDashboard(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            HttpServletRequest request) {
+        return ApiResponse.success(
+                "Dashboard summary fetched successfully.",
+                dashboardService.getDashboard(user),
+                request.getRequestURI());
     }
 }
