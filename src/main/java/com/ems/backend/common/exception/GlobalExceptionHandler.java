@@ -5,6 +5,8 @@ import java.util.Map;
 
 import com.ems.backend.auth.InvalidCredentialsException;
 import com.ems.backend.common.response.ApiResponse;
+import com.ems.backend.document.DocumentStorageDisabledException;
+import com.ems.backend.document.DocumentStorageException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -105,6 +108,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnreadableRequest(HttpServletRequest request) {
         return failure(HttpStatus.BAD_REQUEST, "The request body is invalid.", request);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaximumUploadSize(HttpServletRequest request) {
+        return failure(HttpStatus.PAYLOAD_TOO_LARGE, "Document files must not exceed 10 MB.", request);
+    }
+
+    @ExceptionHandler(DocumentStorageDisabledException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDocumentStorageDisabled(HttpServletRequest request) {
+        return failure(HttpStatus.SERVICE_UNAVAILABLE, "Document storage is disabled in this environment.", request);
+    }
+
+    @ExceptionHandler(DocumentStorageException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDocumentStorage(
+            DocumentStorageException exception,
+            HttpServletRequest request) {
+        logger.error("Document storage failure handling {} {}", request.getMethod(), request.getRequestURI(), exception);
+        return failure(HttpStatus.INTERNAL_SERVER_ERROR, "Document storage is currently unavailable.", request);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

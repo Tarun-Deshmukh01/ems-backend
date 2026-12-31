@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.ems.backend.auth.AuthUserRepository;
 import com.ems.backend.auth.AuthUser;
+import com.ems.backend.document.EmployeeDocumentRepository;
 import com.ems.backend.user.UserRole;
 import com.ems.backend.user.UserStatus;
 
@@ -33,10 +34,14 @@ class DashboardControllerTests {
     private AuthUserRepository userRepository;
 
     @Autowired
+    private EmployeeDocumentRepository documentRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void clearUsers() {
+        documentRepository.deleteAll();
         userRepository.deleteAll();
     }
 

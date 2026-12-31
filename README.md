@@ -36,9 +36,9 @@ cookie automatically for authenticated endpoints.
 
 API responses use a shared envelope containing `success`, `message`, `data`,
 `timestamp`, and `path`. Validation responses also include an `errors` object.
-See [docs/FRONTEND_API.md](docs/FRONTEND_API.md) for request/response examples,
-session and CSRF handling, access rules, and the complete frontend endpoint
-reference.
+See [docs/FRONTEND_INTEGRATION.md](docs/FRONTEND_INTEGRATION.md) for
+request/response examples, session and CSRF handling, access rules, and the
+complete frontend endpoint reference.
 
 Migration scripts are in `src/main/resources/db/migration`. Do not edit a
 migration after it has been applied; add a new versioned migration instead.
@@ -86,11 +86,22 @@ assigned direct reports. Directory responses omit personal contact details.
   `PUT/DELETE /api/v1/education/{id}`
 - Experience: `GET/POST /api/v1/employees/{id}/experiences`,
   `PUT/DELETE /api/v1/experiences/{id}`
+- Documents: `POST/GET /api/v1/employees/{id}/documents`,
+  `GET /api/v1/documents/{id}/download`,
+  `PATCH /api/v1/documents/{id}/verification`,
+  `DELETE /api/v1/documents/{id}`
 
 Employee list endpoints support pagination and search/filter parameters. Create
 the department and designation before assigning them to an employee. Employee
 accounts are linked by `employeeId` when an administrator provisions the user.
-Document APIs are deferred until a private storage provider is selected.
+Document uploads accept PDF, JPEG, and PNG files up to 10 MB. Files are stored
+in a private local folder, checked against their extension, MIME type, and
+content signature, and are never served from a public static directory.
+Document storage is disabled by default. To enable it for local development,
+set `EMS_DOCUMENTS_ENABLED=true`; optionally set
+`EMS_DOCUMENT_STORAGE_PATH` to an appropriate private directory. Do not enable
+this filesystem backend in production: production document storage remains
+deferred until persistent private storage is configured.
 
 ## Dashboard API
 

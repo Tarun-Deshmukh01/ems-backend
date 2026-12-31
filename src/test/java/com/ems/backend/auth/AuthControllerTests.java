@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ems.backend.document.EmployeeDocumentRepository;
 import com.ems.backend.user.UserRole;
 import com.ems.backend.user.UserStatus;
 
@@ -35,6 +36,9 @@ class AuthControllerTests {
     private AuthUserRepository userRepository;
 
     @Autowired
+    private EmployeeDocumentRepository documentRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -42,6 +46,7 @@ class AuthControllerTests {
 
     @BeforeEach
     void clearUsers() {
+        documentRepository.deleteAll();
         userRepository.deleteAll();
     }
 

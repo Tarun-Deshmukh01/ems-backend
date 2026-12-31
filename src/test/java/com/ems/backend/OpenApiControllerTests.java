@@ -23,6 +23,10 @@ class OpenApiControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("EMS Backend API"))
                 .andExpect(jsonPath("$.paths['/api/v1/users'].post.security[0].csrfToken").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/employees/{employeeId}/documents'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/documents/{id}/download'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/documents/{id}/verification'].patch.security[0].csrfToken")
+                        .exists())
                 .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
     }
 

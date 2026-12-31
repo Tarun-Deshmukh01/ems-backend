@@ -17,6 +17,7 @@ import com.ems.backend.department.Department;
 import com.ems.backend.department.DepartmentRepository;
 import com.ems.backend.designation.Designation;
 import com.ems.backend.designation.DesignationRepository;
+import com.ems.backend.document.EmployeeDocumentRepository;
 import com.ems.backend.user.UserRole;
 import com.ems.backend.user.UserStatus;
 
@@ -64,11 +65,15 @@ class EmployeeModuleTests {
     @Autowired
     private EmployeeExperienceRepository experienceRepository;
 
+    @Autowired
+    private EmployeeDocumentRepository documentRepository;
+
     private Department department;
     private Designation designation;
 
     @BeforeEach
     void clearData() {
+        documentRepository.deleteAll();
         userRepository.deleteAll();
         educationRepository.deleteAll();
         experienceRepository.deleteAll();
@@ -238,6 +243,9 @@ class EmployeeModuleTests {
                                 }
                                 """))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.firstName").value("Alex"))
+                .andExpect(jsonPath("$.data.lastName").value("Morgan"))
+                .andExpect(jsonPath("$.data.workEmail").value("emp-100@example.com"))
                 .andExpect(jsonPath("$.data.preferredName").value("Alex"))
                 .andExpect(jsonPath("$.data.personalEmail").value("alex.personal@example.com"));
 
@@ -271,6 +279,48 @@ class EmployeeModuleTests {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.jobTitle").value("Engineer"));
+    }
+
+    @Test
+    void personalDetailsArePrivateAndProfileDateRangesAreValidated() throws Exception {
+        Employee employee = createEmployee("EMP-100", "Alex", "Morgan");
+        Employee otherEmployee = createEmployee("EMP-200", "Casey", "Jones");
+        AuthUser user = createUser("alex@example.com", UserRole.EMPLOYEE, employee.getId());
+        MockHttpSession session = login(user.getEmail());
+
+        mockMvc.perform(get("/api/v1/employees/" + otherEmployee.getId() + "/profile/personal")
+                        .session(session))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/employees/" + employee.getId() + "/education")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "institution":"Example University",
+                                  "qualification":"Bachelor",
+                                  "startDate":"2019-06-01",
+                                  "endDate":"2015-09-01"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+
+        mockMvc.perform(post("/api/v1/employees/" + employee.getId() + "/experiences")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "companyName":"Example Corp",
+                                  "jobTitle":"Engineer",
+                                  "startDate":"2022-01-01",
+                                  "endDate":"2020-01-01"
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test
