@@ -18,6 +18,6 @@ import org.springframework.context.annotation.Configuration;
         type = SecuritySchemeType.APIKEY,
         in = SecuritySchemeIn.HEADER,
         paramName = "X-CSRF-TOKEN",
-        description = "Fetch from GET /api/auth/csrf. Fetch a fresh token after signup or login.")
+        description = "Fetch from GET /api/auth/csrf. Fetch a fresh token after login.")
 public class OpenApiConfiguration {
 }

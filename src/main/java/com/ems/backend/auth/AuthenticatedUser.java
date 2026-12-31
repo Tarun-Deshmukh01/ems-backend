@@ -5,10 +5,13 @@ import java.io.Serializable;
 import java.util.Collection;
 import java.util.List;
 
+import com.ems.backend.user.UserRole;
+
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-public record AuthenticatedUser(Long id, String fullName, String email)
+public record AuthenticatedUser(Long id, String fullName, String email, UserRole role, Long employeeId)
         implements UserDetails, Serializable {
 
     @Serial
@@ -16,7 +19,7 @@ public record AuthenticatedUser(Long id, String fullName, String email)
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override

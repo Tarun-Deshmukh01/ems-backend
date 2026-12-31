@@ -13,10 +13,14 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.ems.backend.auth.AuthUserRepository;
+import com.ems.backend.auth.AuthUser;
+import com.ems.backend.user.UserRole;
+import com.ems.backend.user.UserStatus;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,6 +32,9 @@ class DashboardControllerTests {
     @Autowired
     private AuthUserRepository userRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @BeforeEach
     void clearUsers() {
         userRepository.deleteAll();
@@ -36,31 +43,39 @@ class DashboardControllerTests {
     @Test
     void dashboardRequiresAnAuthenticatedSession() throws Exception {
         mockMvc.perform(get("/api/dashboard"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.path").value("/api/dashboard"));
     }
 
     @Test
     void dashboardReturnsSampleSummaryAndSignedInProfile() throws Exception {
-        MvcResult signup = mockMvc.perform(post("/api/auth/signup").with(csrf())
+        userRepository.save(new AuthUser(
+                "Alex Morgan",
+                "alex@example.com",
+                passwordEncoder.encode("StrongPassword1"),
+                UserRole.EMPLOYEE,
+                UserStatus.ACTIVE,
+                null));
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "fullName": "Alex Morgan",
                                   "email": "alex@example.com",
-                                  "password": "StrongPassword1",
-                                  "termsAccepted": true
+                                  "password": "StrongPassword1"
                                 }
                                 """))
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andReturn();
-        MockHttpSession session = (MockHttpSession) signup.getRequest().getSession(false);
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
 
         mockMvc.perform(get("/api/dashboard").session(session))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stats.length()").value(4))
-                .andExpect(jsonPath("$.stats[0].title").value("Total employees"))
-                .andExpect(jsonPath("$.activities.length()").value(3))
-                .andExpect(jsonPath("$.profile.fullName").value("Alex Morgan"))
-                .andExpect(jsonPath("$.profile.email").value("alex@example.com"));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.stats.length()").value(4))
+                .andExpect(jsonPath("$.data.stats[0].title").value("Total employees"))
+                .andExpect(jsonPath("$.data.activities.length()").value(3))
+                .andExpect(jsonPath("$.data.profile.fullName").value("Alex Morgan"))
+                .andExpect(jsonPath("$.data.profile.email").value("alex@example.com"));
     }
 }
