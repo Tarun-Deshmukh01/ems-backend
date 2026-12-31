@@ -5,6 +5,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -23,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentication", description = "Signup, login, session, and CSRF operations")
 public class AuthController {
 
     private final AuthService authService;
@@ -39,11 +44,15 @@ public class AuthController {
     }
 
     @GetMapping("/csrf")
+    @Operation(description = "Fetch a CSRF token before calling POST endpoints. Signup and login rotate the token; fetch a new one afterward.")
     public CsrfResponse csrf(CsrfToken csrfToken) {
         return new CsrfResponse(csrfToken.getToken());
     }
 
     @PostMapping("/signup")
+    @Operation(
+            description = "Requires the CSRF token from GET /api/auth/csrf in the X-CSRF-TOKEN header.",
+            security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<AuthResponse> signup(
             @Valid @RequestBody SignupRequest request,
             HttpServletRequest servletRequest,
@@ -54,6 +63,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
+    @Operation(
+            description = "Requires the CSRF token from GET /api/auth/csrf in the X-CSRF-TOKEN header.",
+            security = @SecurityRequirement(name = "csrfToken"))
     public AuthResponse login(
             @Valid @RequestBody LoginRequest request,
             HttpServletRequest servletRequest,
@@ -64,11 +76,15 @@ public class AuthController {
     }
 
     @GetMapping("/me")
+    @Operation(description = "Requires the authenticated session cookie established by signup or login.")
     public AuthResponse currentUser(@AuthenticationPrincipal AuthenticatedUser user) {
         return AuthResponse.from(user);
     }
 
     @PostMapping("/logout")
+    @Operation(
+            description = "Requires an authenticated session and the current CSRF token in the X-CSRF-TOKEN header.",
+            security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
