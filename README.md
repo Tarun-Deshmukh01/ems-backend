@@ -27,6 +27,13 @@ mvn spring-boot:run
 From this directory, run `mvn spring-boot:run`. Flyway applies migrations
 automatically at startup; the API starts at `http://localhost:8080`.
 
+Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and
+the OpenAPI document is at `http://localhost:8080/v3/api-docs`. For POST
+requests in Swagger UI, first call `GET /api/auth/csrf`, then click **Authorize**
+and enter the returned token. Signup and login rotate the token, so fetch and
+authorize a fresh token after either operation. The browser sends the session
+cookie automatically for authenticated endpoints.
+
 Migration scripts are in `src/main/resources/db/migration`. Do not edit a
 migration after it has been applied; add a new versioned migration instead.
 
