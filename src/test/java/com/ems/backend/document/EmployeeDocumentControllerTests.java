@@ -130,6 +130,9 @@ class EmployeeDocumentControllerTests {
         JsonNode response = objectMapper.readTree(upload.getResponse().getContentAsString());
         long documentId = response.path("data").path("id").asLong();
 
+        mockMvc.perform(get("/api/v1/profile/documents").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1));
         mockMvc.perform(get("/api/v1/employees/{id}/documents", employee.getId()).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(1));

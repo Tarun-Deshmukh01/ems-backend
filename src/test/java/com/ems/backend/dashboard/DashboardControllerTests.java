@@ -54,7 +54,7 @@ class DashboardControllerTests {
     }
 
     @Test
-    void dashboardReturnsSampleSummaryAndSignedInProfile() throws Exception {
+    void unlinkedEmployeeSeesOnlySignedInProfile() throws Exception {
         userRepository.save(new AuthUser(
                 "Alex Morgan",
                 "alex@example.com",
@@ -77,9 +77,8 @@ class DashboardControllerTests {
         mockMvc.perform(get("/api/dashboard").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.stats.length()").value(4))
-                .andExpect(jsonPath("$.data.stats[0].title").value("Total employees"))
-                .andExpect(jsonPath("$.data.activities.length()").value(3))
+                .andExpect(jsonPath("$.data.stats.length()").value(0))
+                .andExpect(jsonPath("$.data.activities.length()").value(0))
                 .andExpect(jsonPath("$.data.profile.fullName").value("Alex Morgan"))
                 .andExpect(jsonPath("$.data.profile.email").value("alex@example.com"));
     }

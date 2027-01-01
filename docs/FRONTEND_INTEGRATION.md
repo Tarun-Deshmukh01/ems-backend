@@ -13,11 +13,10 @@ call the backend origin directly.
 
 ## Authentication, sessions, and CSRF
 
-Authentication uses a server-side session cookie (`JSESSIONID`), not JWT or a
-bearer token. Let the browser manage the cookie. Do not store it in
+The existing `/api/auth` client uses a server-side session cookie (`JSESSIONID`). Let the browser manage the cookie. Do not store it in
 `localStorage` or send an `Authorization: Bearer` header.
 
-Every request must include browser credentials:
+For this session flow, include browser credentials on every request.
 
 - `fetch`: `credentials: "include"`
 - Axios: `withCredentials: true`
@@ -139,13 +138,13 @@ JSON APIs return this envelope:
 }
 ```
 
-Validation failures return HTTP `400` and include an `errors` map:
+Field validation failures return HTTP `400` with field messages in `data`. The same map remains available in `errors` for existing clients.
 
 ```json
 {
   "success": false,
   "message": "Please correct the highlighted fields.",
-  "data": null,
+  "data": { "workEmail": "must be a well-formed email address" },
   "timestamp": "2026-12-31T09:00:00Z",
   "path": "/api/v1/employees",
   "errors": {
@@ -153,6 +152,8 @@ Validation failures return HTTP `400` and include an `errors` map:
   }
 }
 ```
+
+Unknown routes return `404`, unsupported methods return `405` with an `Allow` header, and unsupported request formats return `415`.
 
 Common statuses:
 
@@ -488,8 +489,10 @@ are sent as attachments with `Cache-Control: no-store`.
 ## Dashboard
 
 `GET /api/dashboard` requires authentication and returns `data.stats`,
-`data.activities`, and `data.profile`. Dashboard statistics and activities are
-sample values until attendance and payroll are implemented.
+`data.activities`, and `data.profile`. The versioned alias is `GET /api/v1/dashboard/summary`.
+The `admin`, `manager`, `employee` and `associate` routes under `/api/v1/dashboard/`
+require the matching role. Only recorded absences count as absent. Accounts
+without a linked employee have no personal attendance statistics.
 
 ## Suggested initial load
 
@@ -501,5 +504,78 @@ sample values until attendance and payroll are implemented.
    `employeeId` is non-null.
 6. On logout, send the current CSRF token; on `401`, clear user state.
 
-Public registration, JWT refresh, attendance, payroll, and production document
-storage are not implemented.
+## Bearer client
+
+The following routes use the prefix `/api/v1`. Keep the existing browser session
+flow separate. For a bearer client, omit cookies and CSRF headers. Never log
+tokens or store them in browser local storage.
+
+1. `POST /auth/login` with JSON fields `email` and `password`. Read
+   `data.accessToken`, `data.refreshToken`, `data.expiresIn` (seconds) and `data.user`.
+2. Send `Authorization: Bearer <accessToken>` for protected requests, including
+   `GET /auth/me`. Keep tokens in memory.
+3. Use one concurrent `POST /auth/refresh` with JSON field `refreshToken` and
+   no Authorization header. Replace both tokens atomically. A second use of
+   the old refresh token returns 401. Sign in again if refresh fails.
+4. `POST /auth/logout` with the bearer token revokes this token pair.
+
+Only admins provision users and set passwords. `PATCH /users/{id}/password`
+accepts a JSON `password` of 8–72 characters, at most 72 UTF-8 bytes.
+Existing sessions and tokens become invalid. The admin delivers the password
+privately. The API never sends email or echoes the password.
+
+## Employees and profiles
+
+Admins may set optional `code` on departments and designations and `headId`
+on departments. DELETE on a catalog record deactivates it and rejects active
+assignments. `DELETE /employees/{id}?status=RESIGNED` preserves history.
+The other supported separation status is `TERMINATED`.
+
+`GET /profile/me` and `PUT /profile/me` use the personal details format above.
+`GET /employees/{id}/profile` observes the same private profile rules.
+`GET /profile/documents` lists profile documents, `POST` uploads multipart
+content, and `GET /profile/documents/{id}` downloads a file. DELETE remains
+admin-only. The document storage flag still applies.
+
+## Attendance
+
+Use `POST /attendance/check-in` and `POST /attendance/check-out` without
+a body. Duplicate punches return 409. `GET /attendance/me/today` returns
+null data before check-in. `GET /attendance/me/monthly?month=2027-01`
+uses the organization calendar. `GET /attendance/me` accepts ISO dates
+`start`, `end`, zero-based `page` and `size` from 1 to 100.
+
+Managers are limited to direct reports on `GET /attendance/team` and
+`GET /attendance/team/{employeeId}`. Admins may list all attendance or filter
+by `/attendance/employee/{employeeId}`. `GET /attendance/{id}` checks ownership,
+team membership or admin access. Admins correct existing records with
+`PATCH /attendance/{id}/correction` or `PUT /attendance/{id}` using
+`checkInAt`, optional `checkOutAt` (ISO instants), `status` and required `remarks`.
+A missing checkout leaves the record open. Both times must belong to the same workday.
+
+## Monthly payroll
+
+1. Admin creates a period with `POST /payroll/periods` and `{"month":"2027-01"}`.
+   GET the collection or `/payroll/periods/{id}` to retrieve periods.
+2. Admin sends `POST /payroll/periods/{id}/process` with
+   `{"employeeId":42,"salary":48000.50,"currency":"INR"}`.
+   The submitted monthly salary is the full basic, gross and net amount.
+   There are no automatic adjustments. Duplicate employee/month pairs return 409.
+3. Admin sends `POST /payroll/{id}/approve`, then `POST /payroll/{id}/mark-paid`
+   with the payslip ID. Marking paid records a payment and does not move money.
+4. Admin reads `GET /payroll`, `/payroll/{id}` or `/payroll/employee/{employeeId}`.
+   Linked users read approved and paid slips via `GET /payroll/me`,
+   `/payroll/me/history` and `/payroll/me/{id}`. Managers cannot read team pay.
+
+## Leave, announcements and notifications
+
+- `POST /leaves` accepts `leaveType`, `startDate`, `endDate` and `reason`.
+  GET `/leaves/me` for personal requests. Managers see assigned reports and
+  admins see all requests at `/leaves/team` and `/leaves`.
+- `PUT /leaves/{id}/review` accepts `status` of APPROVED or REJECTED and
+  optional `comments`. Admins or direct managers review once. There is no
+  self-review and no change to balances, attendance or pay.
+- Admin `POST /announcements` accepts `title` and `message` for all active users.
+  `GET /notifications` lists the current user's inbox. GET `/notifications/unread-count`
+  returns a number. PATCH `/notifications/{id}/read` or `/notifications/read-all`.
+- Admin `GET /audit-logs?page=0&size=20` returns the latest actions first.

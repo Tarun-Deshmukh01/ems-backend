@@ -53,6 +53,11 @@ public class AuthUser {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    private long credentialVersion;
+
+    @jakarta.persistence.Version
+    private long rowVersion;
+
     protected AuthUser() {
     }
 
@@ -134,7 +139,17 @@ public class AuthUser {
         this.role = role;
     }
 
+    public long getCredentialVersion() {
+        return credentialVersion;
+    }
+
+    public void replacePassword(String hash) {
+        passwordHash = hash;
+        credentialVersion++;
+    }
+
     public void setStatus(UserStatus status) {
+        if (this.status != status) credentialVersion++;
         this.status = status;
     }
 

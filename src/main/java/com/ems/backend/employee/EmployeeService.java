@@ -33,11 +33,15 @@ public class EmployeeService {
     private final DesignationRepository designationRepository;
     private final AuthUserRepository userRepository;
 
+    private final com.ems.backend.audit.AuditService audit;
+
     public EmployeeService(
+            com.ems.backend.audit.AuditService audit,
             EmployeeRepository employeeRepository,
             DepartmentRepository departmentRepository,
             DesignationRepository designationRepository,
             AuthUserRepository userRepository) {
+        this.audit = audit;
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.designationRepository = designationRepository;
@@ -74,7 +78,9 @@ public class EmployeeService {
                 clean(request.address()),
                 clean(request.emergencyContactName()),
                 clean(request.emergencyContactPhone()));
-        return EmployeeResponse.from(employeeRepository.save(employee));
+        employeeRepository.save(employee);
+        audit.record("Employee created", employee.getId());
+        return EmployeeResponse.from(employee);
     }
 
     @Transactional(readOnly = true)
@@ -158,6 +164,7 @@ public class EmployeeService {
                 clean(request.emergencyContactName()),
                 clean(request.emergencyContactPhone()));
         deactivateAccountIfSeparated(employee);
+        audit.record("Employee updated", id);
         return EmployeeResponse.from(employee);
     }
 
@@ -165,8 +172,17 @@ public class EmployeeService {
     public EmployeeResponse updateStatus(Long id, EmploymentStatus status) {
         Employee employee = findEmployee(id);
         employee.setEmploymentStatus(status);
+        audit.record("Employee status changed to " + status, id);
         deactivateAccountIfSeparated(employee);
         return EmployeeResponse.from(employee);
+    }
+
+    @Transactional
+    public void separate(Long id, EmploymentStatus status) {
+        if (status != EmploymentStatus.RESIGNED && status != EmploymentStatus.TERMINATED) {
+            throw new BusinessException("Select RESIGNED or TERMINATED.");
+        }
+        updateStatus(id, status);
     }
 
     private Employee findEmployee(Long id) {

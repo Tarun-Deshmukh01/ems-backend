@@ -166,6 +166,13 @@ public class EmployeeProfileService {
         experienceRepository.delete(experience);
     }
 
+    Long ownId(AuthenticatedUser requester) {
+        if (requester.employeeId() == null) {
+            throw new ResourceNotFoundException("No employee profile is linked to this account.");
+        }
+        return requester.employeeId();
+    }
+
     private Employee findEmployee(Long id) {
         return employeeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Employee details could not be found."));

@@ -8,6 +8,7 @@ public record DesignationResponse(
         Long id,
         String name,
         String description,
+        String code,
         CatalogStatus status,
         Instant createdAt,
         Instant updatedAt) {
@@ -17,6 +18,7 @@ public record DesignationResponse(
                 designation.getId(),
                 designation.getName(),
                 designation.getDescription(),
+                designation.code,
                 designation.getStatus(),
                 designation.getCreatedAt(),
                 designation.getUpdatedAt());

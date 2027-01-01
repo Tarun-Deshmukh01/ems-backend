@@ -23,10 +23,14 @@ public class UserService {
     private final EmployeeRepository employeeRepository;
     private final PasswordEncoder passwordEncoder;
 
+    private final com.ems.backend.audit.AuditService audit;
+
     public UserService(
+            com.ems.backend.audit.AuditService audit,
             AuthUserRepository userRepository,
             EmployeeRepository employeeRepository,
             PasswordEncoder passwordEncoder) {
+        this.audit = audit;
         this.userRepository = userRepository;
         this.employeeRepository = employeeRepository;
         this.passwordEncoder = passwordEncoder;
@@ -51,7 +55,9 @@ public class UserService {
                 UserStatus.ACTIVE,
                 request.employeeId());
         try {
-            return toResponse(userRepository.saveAndFlush(user));
+            userRepository.saveAndFlush(user);
+            audit.record("User created", user.getId());
+            return toResponse(user);
         } catch (DataIntegrityViolationException exception) {
             throw new ConflictException("The account could not be created because it conflicts with existing data.");
         }
@@ -80,6 +86,7 @@ public class UserService {
         if (role != UserRole.ADMIN) {
             validateEmployeeLink(role, linkedEmployeeId, user.getId());
         }
+        audit.record("User role changed to " + role, id);
         user.setRole(role);
         user.setEmployeeId(linkedEmployeeId);
         return toResponse(user);
@@ -99,6 +106,7 @@ public class UserService {
                 && status != UserStatus.ACTIVE) {
             requireAnotherActiveAdmin(user.getId());
         }
+        audit.record("User status changed to " + status, id);
         user.setStatus(status);
         return toResponse(user);
     }
@@ -132,6 +140,16 @@ public class UserService {
         if (remainingAdmins == 0) {
             throw new ConflictException("At least one active administrator account must remain.");
         }
+    }
+
+    @Transactional
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_USERS')")
+    public void replacePassword(Long id, String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessException("Password must be no more than 72 UTF-8 bytes.");
+        }
+        audit.record("Password changed", id);
+        findUser(id).replacePassword(passwordEncoder.encode(password));
     }
 
     private AuthUser findUser(Long id) {

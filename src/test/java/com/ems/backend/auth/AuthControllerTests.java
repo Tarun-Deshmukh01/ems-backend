@@ -51,6 +51,29 @@ class AuthControllerTests {
     }
 
     @Test
+    void validationSupportsBothFieldMaps() throws Exception {
+        mockMvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"invalid","password":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data.email").value("Please enter a valid email address."))
+                .andExpect(jsonPath("$.errors.email").value("Please enter a valid email address."))
+                .andExpect(jsonPath("$.data.password").value("Password is required."))
+                .andExpect(jsonPath("$.path").value("/api/auth/login"))
+                .andExpect(jsonPath("$.timestamp").isString());
+    }
+
+    @Test
+    void unsupportedLoginFormatReturnsFriendlyError() throws Exception {
+        mockMvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.TEXT_PLAIN).content("test"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("This request format is not supported."));
+    }
+
+    @Test
     void publicSignupIsNotAvailable() throws Exception {
         mockMvc.perform(post("/api/auth/signup")
                         .with(csrf())

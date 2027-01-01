@@ -21,7 +21,12 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -34,7 +39,7 @@ public class GlobalExceptionHandler {
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Void>> handleValidation(
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleValidation(
             MethodArgumentNotValidException exception,
             HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -45,7 +50,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Void>> handleConstraintViolation(
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleConstraintViolation(
             ConstraintViolationException exception,
             HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -75,6 +80,11 @@ public class GlobalExceptionHandler {
             BusinessException exception,
             HttpServletRequest request) {
         return failure(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiResponse<Void>> handleConcurrentUpdate(HttpServletRequest request) {
+        return failure(HttpStatus.CONFLICT, "This record has changed. Please refresh and try again.", request);
     }
 
     @ExceptionHandler({ConflictException.class, DataIntegrityViolationException.class})
@@ -129,7 +139,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleTypeMismatch(
             MethodArgumentTypeMismatchException exception,
             HttpServletRequest request) {
         return validationFailure(
@@ -139,13 +149,41 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ApiResponse<Void>> handleMissingParameter(
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleMissingParameter(
             MissingServletRequestParameterException exception,
             HttpServletRequest request) {
         return validationFailure(
                 "Please correct the highlighted fields.",
                 Map.of(exception.getParameterName(), "This field is required."),
                 request);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleMissingPart(
+            MissingServletRequestPartException exception, HttpServletRequest request) {
+        return validationFailure("Please correct the highlighted fields.",
+                Map.of(exception.getRequestPartName(), "This field is required."), request);
+    }
+
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ApiResponse<Void>> handleUnknownRoute(HttpServletRequest request) {
+        return failure(HttpStatus.NOT_FOUND, "The requested resource could not be found.", request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnsupportedMethod(
+            HttpRequestMethodNotSupportedException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(exception.getHeaders())
+                .body(ApiResponse.failure("This request method is not supported.", request.getRequestURI()));
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnsupportedMediaType(
+            HttpMediaTypeNotSupportedException exception, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .headers(exception.getHeaders())
+                .body(ApiResponse.failure("This request format is not supported.", request.getRequestURI()));
     }
 
     @ExceptionHandler(Exception.class)
@@ -156,7 +194,7 @@ public class GlobalExceptionHandler {
         return failure(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please try again later.", request);
     }
 
-    private ResponseEntity<ApiResponse<Void>> validationFailure(
+    private ResponseEntity<ApiResponse<Map<String, String>>> validationFailure(
             String message,
             Map<String, String> errors,
             HttpServletRequest request) {

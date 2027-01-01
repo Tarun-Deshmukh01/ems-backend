@@ -21,10 +21,10 @@ public record ApiResponse<T>(
         return new ApiResponse<>(false, message, null, Instant.now(), path, null);
     }
 
-    public static ApiResponse<Void> validationFailure(
+    public static ApiResponse<Map<String, String>> validationFailure(
             String message,
             Map<String, String> errors,
             String path) {
-        return new ApiResponse<>(false, message, null, Instant.now(), path, errors);
+        return new ApiResponse<>(false, message, errors, Instant.now(), path, errors);
     }
 }
