@@ -2,7 +2,7 @@
 
 Spring Boot backend for the EMS project, built with Maven. PostgreSQL stores
 authentication accounts, Flyway manages schema migrations, and passwords are
-BCrypt-hashed. Authentication uses server-side sessions and CSRF-protected requests.
+BCrypt-hashed. Authentication supports JWT bearer tokens and CSRF-protected browser sessions.
 
 ## Requirements
 
@@ -106,9 +106,34 @@ deferred until persistent private storage is configured.
 ## Dashboard API
 
 - `GET /api/dashboard` returns dashboard summary cards (`stats`), recent
-  activity (`activities`), and the signed-in account (`profile`). Summary and
-  activity values remain sample data until attendance and payroll APIs are
-  implemented.
+  activity (`activities`), and the signed-in account (`profile`). The backend calculates these from PostgreSQL and limits results by role.
+  The same response is available at `GET /api/v1/dashboard/summary`.
+
+## Versioned APIs and deployment
+
+See [the frontend guide](docs/FRONTEND_INTEGRATION.md) for token authentication,
+employee profiles, attendance, payroll, notifications, leave and audit routes.
+
+Use Java 21 and PostgreSQL. Flyway applies migrations on startup. Before a
+staging upgrade, take a database snapshot and verify a restore into a separate
+database. Never point automated tests at a shared database. They delete fixtures.
+
+- Set `SPRING_PROFILES_ACTIVE=prod` for hosted environments and supply
+  `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `EMS_FRONTEND_ORIGIN` and a random
+  `JWT_SECRET` of at least 32 bytes unique to that environment. The Render
+  blueprint requests a generated secret. Local development without a secret
+  generates a temporary key, so access tokens expire on restart.
+- Defaults in milliseconds are `JWT_ACCESS_EXPIRATION=900000` and
+  `JWT_REFRESH_EXPIRATION=604800000`. Refresh rotates both tokens while
+  preserving the original session deadline. Use HTTPS at the ingress.
+- `APP_TIMEZONE=Asia/Kolkata` and `WORKDAY_START=00:00` define the workday.
+  Store instants in UTC. A workday has one check-in and one check-out.
+- `EMS_AUTH_REQUESTS_PER_MINUTE=60` limits login and refresh per remote address
+  per instance. Configure a trusted ingress rate limit for multi-instance deployments.
+- Hosted configuration disables Swagger and requires secure session cookies.
+  Keep documents disabled until private persistent storage is mounted.
+  Configure encrypted scheduled backups and restore tests with the database
+  provider before production use.
 
 Configure a production PostgreSQL database and credentials through environment
 variables before deploying. Existing local H2 accounts are not copied into

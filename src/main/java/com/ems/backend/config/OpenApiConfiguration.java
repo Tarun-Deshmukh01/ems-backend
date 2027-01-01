@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Configuration;
 @OpenAPIDefinition(info = @Info(
         title = "EMS Backend API",
         version = "v1",
-        description = "API for EMS authentication and dashboard operations. Swagger UI sends the session cookie automatically."))
+        description = "Use Bearer JWT for /api/v1 or a session cookie and CSRF for existing clients. JSON errors include success, message, data, timestamp and path. "
+                + "Field validation failures return HTTP 400 with matching field messages in data and errors."))
 @SecurityScheme(
         name = "csrfToken",
         type = SecuritySchemeType.APIKEY,
@@ -20,4 +21,18 @@ import org.springframework.context.annotation.Configuration;
         paramName = "X-CSRF-TOKEN",
         description = "Fetch from GET /api/auth/csrf. Fetch a fresh token after login.")
 public class OpenApiConfiguration {
+    @org.springframework.context.annotation.Bean
+    org.springdoc.core.customizers.OpenApiCustomizer versionedSecurity() {
+        return api -> api.getPaths().forEach((path, item) -> {
+            if (!path.startsWith("/api/v1/") || path.startsWith("/api/v1/auth/")) return;
+            item.readOperations().forEach(operation -> {
+                operation.addSecurityItem(new io.swagger.v3.oas.models.security.SecurityRequirement().addList("bearer"));
+                var responses = operation.getResponses();
+                responses.putIfAbsent("401", new io.swagger.v3.oas.models.responses.ApiResponse()
+                        .description("Authentication required."));
+                responses.putIfAbsent("403", new io.swagger.v3.oas.models.responses.ApiResponse()
+                        .description("This role or account does not have access."));
+            });
+        });
+    }
 }

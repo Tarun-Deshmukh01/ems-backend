@@ -34,6 +34,14 @@ public class AuthService {
         return toAuthenticatedUser(user);
     }
 
+    AuthenticatedUser current(Long id) {
+        return userRepository.findById(id)
+                .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                .map(this::toAuthenticatedUser)
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException(
+                        "Authentication required."));
+    }
+
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
@@ -44,6 +52,6 @@ public class AuthService {
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole(),
-                user.getEmployeeId());
+                user.getEmployeeId(), user.getCredentialVersion());
     }
 }

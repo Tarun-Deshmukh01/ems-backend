@@ -36,8 +36,15 @@ public class DesignationController {
         this.designationService = designationService;
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
+    public ApiResponse<Void> deactivate(@PathVariable Long id, HttpServletRequest request) {
+        designationService.deactivate(id);
+        return ApiResponse.success("Designation deactivated successfully.", null, request.getRequestURI());
+    }
+
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<ApiResponse<DesignationResponse>> create(
             @Valid @RequestBody DesignationRequest designationRequest,
@@ -68,7 +75,7 @@ public class DesignationController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<DesignationResponse> update(
             @PathVariable Long id,
@@ -81,7 +88,7 @@ public class DesignationController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<DesignationResponse> updateStatus(
             @PathVariable Long id,

@@ -8,6 +8,8 @@ public record DepartmentResponse(
         Long id,
         String name,
         String description,
+        String code,
+        Long headId,
         CatalogStatus status,
         Instant createdAt,
         Instant updatedAt) {
@@ -17,6 +19,8 @@ public record DepartmentResponse(
                 department.getId(),
                 department.getName(),
                 department.getDescription(),
+                department.code,
+                department.headId,
                 department.getStatus(),
                 department.getCreatedAt(),
                 department.getUpdatedAt());

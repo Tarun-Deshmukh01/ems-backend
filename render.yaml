@@ -8,6 +8,10 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
@@ -25,6 +29,10 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
       - key: DB_URL
         sync: false
       - key: DB_USERNAME

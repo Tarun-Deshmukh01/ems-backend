@@ -34,7 +34,19 @@ public class EmployeeProfileController {
         this.profileService = profileService;
     }
 
-    @GetMapping("/api/v1/employees/{employeeId}/profile/personal")
+    @GetMapping("/api/v1/profile/me")
+    public ApiResponse<PersonalDetailsResponse> myProfile(@AuthenticationPrincipal AuthenticatedUser requester,
+            HttpServletRequest request) {
+        return getPersonalDetails(profileService.ownId(requester), requester, request);
+    }
+
+    @PutMapping("/api/v1/profile/me")
+    public ApiResponse<PersonalDetailsResponse> updateMine(@Valid @RequestBody PersonalDetailsUpdateRequest update,
+            @AuthenticationPrincipal AuthenticatedUser requester, HttpServletRequest request) {
+        return updatePersonalDetails(profileService.ownId(requester), update, requester, request);
+    }
+
+    @GetMapping({"/api/v1/employees/{employeeId}/profile/personal", "/api/v1/employees/{employeeId}/profile"})
     @Operation(description = "Personal details are visible only to the employee and administrators.")
     public ApiResponse<PersonalDetailsResponse> getPersonalDetails(
             @PathVariable Long employeeId,

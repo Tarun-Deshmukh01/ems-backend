@@ -42,13 +42,13 @@ public class EmployeeDocumentController {
     }
 
     @PostMapping(
-            path = "/v1/employees/{employeeId}/documents",
+            path = {"/v1/employees/{employeeId}/documents", "/v1/profile/documents"},
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(
             description = "PDF, JPEG, and PNG files up to 10 MB. Only ADMIN or the employee themselves may upload.",
             security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<ApiResponse<EmployeeDocumentResponse>> upload(
-            @PathVariable Long employeeId,
+            @PathVariable(required = false) Long employeeId,
             @RequestParam("file") MultipartFile file,
             @RequestParam("documentType") String documentType,
             @RequestParam(required = false) String remarks,
@@ -61,10 +61,10 @@ public class EmployeeDocumentController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/v1/employees/{employeeId}/documents")
+    @GetMapping({"/v1/employees/{employeeId}/documents", "/v1/profile/documents"})
     @Operation(description = "Only ADMIN or the employee themselves may list document metadata.")
     public ApiResponse<List<EmployeeDocumentResponse>> list(
-            @PathVariable Long employeeId,
+            @PathVariable(required = false) Long employeeId,
             @AuthenticationPrincipal AuthenticatedUser requester,
             HttpServletRequest request) {
         return ApiResponse.success(
@@ -73,7 +73,7 @@ public class EmployeeDocumentController {
                 request.getRequestURI());
     }
 
-    @GetMapping("/v1/documents/{id}/download")
+    @GetMapping({"/v1/documents/{id}/download", "/v1/profile/documents/{id}"})
     @Operation(description = "Only ADMIN or the document owner may download a document.")
     public ResponseEntity<byte[]> download(
             @PathVariable Long id,
@@ -106,7 +106,7 @@ public class EmployeeDocumentController {
                 request.getRequestURI());
     }
 
-    @DeleteMapping("/v1/documents/{id}")
+    @DeleteMapping({"/v1/documents/{id}", "/v1/profile/documents/{id}"})
     @Operation(
             description = "ADMIN only.",
             security = @SecurityRequirement(name = "csrfToken"))

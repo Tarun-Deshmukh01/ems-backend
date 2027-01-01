@@ -11,7 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-public record AuthenticatedUser(Long id, String fullName, String email, UserRole role, Long employeeId)
+public record AuthenticatedUser(Long id, String fullName, String email, UserRole role, Long employeeId, long credentialVersion)
         implements UserDetails, Serializable {
 
     @Serial

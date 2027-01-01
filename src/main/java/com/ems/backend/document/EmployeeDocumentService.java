@@ -24,11 +24,15 @@ public class EmployeeDocumentService {
     private final DocumentFileStorage fileStorage;
     private final boolean documentsEnabled;
 
+    private final com.ems.backend.audit.AuditService audit;
+
     public EmployeeDocumentService(
+            com.ems.backend.audit.AuditService audit,
             EmployeeDocumentRepository documentRepository,
             EmployeeRepository employeeRepository,
             DocumentFileStorage fileStorage,
             @Value("${app.documents.enabled:false}") boolean documentsEnabled) {
+        this.audit = audit;
         this.documentRepository = documentRepository;
         this.employeeRepository = employeeRepository;
         this.fileStorage = fileStorage;
@@ -43,7 +47,7 @@ public class EmployeeDocumentService {
             String remarks,
             AuthenticatedUser requester) {
         ensureEnabled();
-        Employee employee = findEmployee(employeeId);
+        Employee employee = findEmployee(employeeId == null ? com.ems.backend.common.Workday.employee(requester) : employeeId);
         requireOwnerOrAdmin(employee, requester);
         String normalizedType = requireText(documentType, "Document type is required.", 120);
         String normalizedRemarks = normalizeOptional(remarks, 1000, "Remarks");
@@ -58,7 +62,9 @@ public class EmployeeDocumentService {
                 requester.id(),
                 normalizedRemarks);
         try {
-            return EmployeeDocumentResponse.from(documentRepository.saveAndFlush(document));
+            documentRepository.saveAndFlush(document);
+            audit.record("Document uploaded", document.getId());
+            return EmployeeDocumentResponse.from(document);
         } catch (DataAccessException exception) {
             cleanupStoredFile(storedFile.storageKey(), exception);
             throw exception;
@@ -68,9 +74,9 @@ public class EmployeeDocumentService {
     @Transactional(readOnly = true)
     public List<EmployeeDocumentResponse> list(Long employeeId, AuthenticatedUser requester) {
         ensureEnabled();
-        Employee employee = findEmployee(employeeId);
+        Employee employee = findEmployee(employeeId == null ? com.ems.backend.common.Workday.employee(requester) : employeeId);
         requireOwnerOrAdmin(employee, requester);
-        return documentRepository.findAllByEmployeeIdOrderByUploadedAtDescIdDesc(employeeId).stream()
+        return documentRepository.findAllByEmployeeIdOrderByUploadedAtDescIdDesc(employee.getId()).stream()
                 .map(EmployeeDocumentResponse::from)
                 .toList();
     }
@@ -97,6 +103,7 @@ public class EmployeeDocumentService {
         if (request.verificationStatus() == null) {
             throw new BusinessException("Verification status is required.");
         }
+        audit.record("Document verification changed", id);
         document.updateVerification(
                 request.verificationStatus(),
                 request.remarks() == null
@@ -111,6 +118,7 @@ public class EmployeeDocumentService {
         requireAdministrator(requester);
         EmployeeDocument document = findDocument(id);
         String storageKey = document.getStorageKey();
+        audit.record("Document deleted", id);
         documentRepository.delete(document);
         documentRepository.flush();
         fileStorage.delete(storageKey);

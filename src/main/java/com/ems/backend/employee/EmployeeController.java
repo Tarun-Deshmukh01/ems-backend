@@ -40,7 +40,7 @@ public class EmployeeController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_EMPLOYEES')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<ApiResponse<EmployeeResponse>> create(
             @Valid @RequestBody EmployeeRequest employeeRequest,
@@ -106,7 +106,7 @@ public class EmployeeController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_EMPLOYEES')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<EmployeeResponse> update(
             @PathVariable Long id,
@@ -118,8 +118,17 @@ public class EmployeeController {
                 request.getRequestURI());
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_EMPLOYEES')")
+    @Operation(description = "Preserves employee history. Specify RESIGNED or TERMINATED.")
+    public ApiResponse<Void> separate(@PathVariable Long id, @RequestParam EmploymentStatus status,
+            HttpServletRequest request) {
+        employeeService.separate(id, status);
+        return ApiResponse.success("Employee deactivated successfully.", null, request.getRequestURI());
+    }
+
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_EMPLOYEES')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<EmployeeResponse> updateStatus(
             @PathVariable Long id,

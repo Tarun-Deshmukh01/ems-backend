@@ -27,6 +27,10 @@ class OpenApiControllerTests {
                 .andExpect(jsonPath("$.paths['/api/v1/documents/{id}/download'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/documents/{id}/verification'].patch.security[0].csrfToken")
                         .exists())
+                .andExpect(jsonPath("$.paths['/api/v1/attendance/check-in'].post.security[0].bearer").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/payroll/{id}/approve'].post").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/leaves/{id}/review'].put").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/notifications'].get").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.csrfToken.name").value("X-CSRF-TOKEN"));
     }
 

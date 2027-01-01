@@ -1,0 +1,3 @@
+ALTER TABLE departments ADD COLUMN code VARCHAR(40) UNIQUE;
+ALTER TABLE designations ADD COLUMN code VARCHAR(40) UNIQUE;
+ALTER TABLE departments ADD COLUMN head_id BIGINT REFERENCES employees(id);

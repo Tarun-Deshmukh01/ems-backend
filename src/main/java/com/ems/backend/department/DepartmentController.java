@@ -36,8 +36,15 @@ public class DepartmentController {
         this.departmentService = departmentService;
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
+    public ApiResponse<Void> deactivate(@PathVariable Long id, HttpServletRequest request) {
+        departmentService.deactivate(id);
+        return ApiResponse.success("Department deactivated successfully.", null, request.getRequestURI());
+    }
+
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ResponseEntity<ApiResponse<DepartmentResponse>> create(
             @Valid @RequestBody DepartmentRequest departmentRequest,
@@ -68,7 +75,7 @@ public class DepartmentController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<DepartmentResponse> update(
             @PathVariable Long id,
@@ -81,7 +88,7 @@ public class DepartmentController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_CATALOGS')")
     @Operation(description = "ADMIN role required.", security = @SecurityRequirement(name = "csrfToken"))
     public ApiResponse<DepartmentResponse> updateStatus(
             @PathVariable Long id,

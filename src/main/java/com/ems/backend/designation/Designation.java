@@ -26,6 +26,10 @@ public class Designation {
     @Column(nullable = false, unique = true, length = 120)
     private String name;
 
+    @jakarta.persistence.Column(length = 40)
+    String code;
+
+
     @Column(length = 500)
     private String description;
 

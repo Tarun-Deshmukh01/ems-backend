@@ -48,7 +48,8 @@ final class ActiveAccountFilter extends OncePerRequestFilter {
                 && authentication.isAuthenticated()
                 && authentication.getPrincipal() instanceof AuthenticatedUser principal) {
             AuthUser account = userRepository.findById(principal.id()).orElse(null);
-            if (account == null || account.getStatus() != UserStatus.ACTIVE) {
+            if (account == null || account.getStatus() != UserStatus.ACTIVE
+                    || account.getCredentialVersion() != principal.credentialVersion()) {
                 SecurityContextHolder.clearContext();
                 if (request.getSession(false) != null) {
                     request.getSession(false).invalidate();
@@ -67,7 +68,7 @@ final class ActiveAccountFilter extends OncePerRequestFilter {
                         account.getFullName(),
                         account.getEmail(),
                         account.getRole(),
-                        account.getEmployeeId());
+                        account.getEmployeeId(), account.getCredentialVersion());
                 SecurityContext context = SecurityContextHolder.getContext();
                 context.setAuthentication(new UsernamePasswordAuthenticationToken(
                         refreshed,

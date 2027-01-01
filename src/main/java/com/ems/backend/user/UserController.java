@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/users")
 @Tag(name = "Users", description = "ADMIN-only account provisioning, role management, and status management")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasRole('ADMIN') and @roleAccess.allows(authentication, 'MANAGE_USERS')")
 public class UserController {
 
     private final UserService userService;
@@ -33,6 +33,17 @@ public class UserController {
     public UserController(UserService userService) {
         this.userService = userService;
     }
+
+    @PatchMapping("/{id}/password")
+    @Operation(description = "ADMIN only. Invalidates previous sessions and tokens.")
+    public ApiResponse<Void> replacePassword(@PathVariable Long id, @Valid @RequestBody PasswordChange body,
+            HttpServletRequest request) {
+        userService.replacePassword(id, body.password());
+        return ApiResponse.success("Password changed successfully.", null, request.getRequestURI());
+    }
+
+    public record PasswordChange(@jakarta.validation.constraints.NotBlank
+            @jakarta.validation.constraints.Size(min = 8, max = 72) String password) {}
 
     @PostMapping
     @Operation(
